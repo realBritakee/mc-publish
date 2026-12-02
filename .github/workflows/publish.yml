@@ -7,7 +7,9 @@
 #   <slug>-vX.Y.Z  release     -beta.N  beta     -alpha.N  alpha     -test.N  check only, no upload
 # "Run workflow" has "dry_run" ticked by default: everything is checked, nothing is uploaded.
 # Anything wrong (unknown mod, bad tag, missing or unlisted jar) fails in the "check" job, before any upload.
-# Needs the secrets CURSEFORGE_TOKEN and MODRINTH_TOKEN. A platform whose ID is empty in mods/<slug>.yml is skipped.
+# Needs the secrets CURSEFORGE_TOKEN and MODRINTH_TOKEN. A platform whose ID is empty in mods/<slug>.yml is skipped:
+# its token is not handed to mc-publish then (with a token but no ID, mc-publish guesses the project from the jar
+# and fails after the other platform already got the file).
 name: Publish
 
 on:
@@ -129,7 +131,7 @@ jobs:
           dependencies: ${{ steps.deps.outputs.list }}
           changelog-file: changelog.md
           modrinth-id: ${{ needs.check.outputs.modrinth_id }}
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-token: ${{ needs.check.outputs.modrinth_id != '' && secrets.MODRINTH_TOKEN || '' }}
           modrinth-unfeature-mode: none
           curseforge-id: ${{ needs.check.outputs.curseforge_id }}
-          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          curseforge-token: ${{ needs.check.outputs.curseforge_id != '' && secrets.CURSEFORGE_TOKEN || '' }}
