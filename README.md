@@ -26,6 +26,8 @@ A mod repository's `release.yml` does the steps below for you (planned, template
 
 1. **Name the tag** `<slug>-vX.Y.Z`, with `-beta.N`, `-alpha.N` or `-test.N` for a pre-release
    (for example `voxy-v1.2.0` or `voxy-v1.2.0-beta.1`). Three numbers are required (`v2.1` is refused).
+   A mod with one branch per Minecraft version adds `+<minecraft version>` (`createcities-v1.1.3+1.20.1`), so each branch
+   has its own releases; the suffix stays part of the version.
    `-test.N` is checked but never uploaded. The slug must have a file `mods/<slug>.yml`.
 2. **Draft a release** in this repository with that tag and attach every jar plus `targets.json`.
 3. **Write the changelog** in the release text; it becomes the changelog on both platforms.

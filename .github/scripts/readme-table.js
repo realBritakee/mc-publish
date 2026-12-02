@@ -12,7 +12,7 @@ const { parseMod } = require("./read-mod.js");
 
 const START = "<!-- mods-table:start -->";
 const END = "<!-- mods-table:end -->";
-const TAG = /^([a-z0-9]+(-[a-z0-9]+)*)-v([0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta)\.[0-9]+)?)$/;
+const TAG = /^([a-z0-9]+(-[a-z0-9]+)*)-v([0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta)\.[0-9]+)?(\+[0-9A-Za-z.]+)?)$/;
 
 function latestByMod(releases) {
   const latest = {};
