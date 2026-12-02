@@ -1,0 +1,38 @@
+# Rebuilds the table of all mods in README.md (latest release, links) from mods/*.yml and the
+# hub's releases. Runs after every published release and by "Run workflow". It only commits when
+# the table changed. It never touches anything outside README.md.
+name: README table
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: readme-table
+
+jobs:
+  table:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Rebuild the table
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 300 --json tagName,publishedAt,isPrerelease > releases.json
+          node .github/scripts/readme-table.js releases.json README.md
+          rm releases.json
+      - name: Commit the change
+        run: |
+          if git diff --quiet -- README.md; then echo "Table is up to date."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "Update mod table"
+          git push

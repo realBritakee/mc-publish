@@ -43,9 +43,13 @@ function main(argv) {
   for (const key of KEYS) console.log(`${key}=${mod[key]}`);
 }
 
-try {
-  main(process.argv.slice(2));
-} catch (e) {
-  console.error(`read-mod: ${e.message}`);
-  process.exit(1);
+if (require.main === module) {
+  try {
+    main(process.argv.slice(2));
+  } catch (e) {
+    console.error(`read-mod: ${e.message}`);
+    process.exit(1);
+  }
 }
+
+module.exports = { parseMod };

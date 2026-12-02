@@ -1,34 +1,64 @@
 # MC Publish Hub
 
-This repository serves as the centralized, public release hub for all mods within the Britakee Studio network.
+Central release hub for the mods of Britakee Studios. A hub release holds the jars of one mod version;
+the `Publish` workflow checks them and uploads them to CurseForge and Modrinth.
 
-## How to Publish a Mod
+## Mods
 
-1. **Compile Locally:** Run `./gradlew build` in your specific mod's folder locally to generate the compiled `.jar` file.
-2. **Draft a GitHub Release:** Go to the Releases page of this repository and click "Draft a new release".
-3. **Set the Tag:** You **MUST** use the following tag format for the automated publisher to route it to the correct Modrinth/CurseForge project:
-### ✦ Supported Projects & Tag Prefixes
+<!-- mods-table:start -->
+| Mod | Tag prefix | Latest release | CurseForge | Modrinth | Source |
+|-----|------------|----------------|------------|----------|--------|
+| Create: Lost Cities Subways | `createcities` | - | [CurseForge](https://www.curseforge.com/projects/1585303) | - | [realBritakee/Create-Lost-Cities-Subways](https://github.com/realBritakee/Create-Lost-Cities-Subways) |
+| Create City | `createcity` | - | [CurseForge](https://www.curseforge.com/projects/1588533) | - | - |
+| Create City Classic | `createcityclassic` | - | - | - | - |
+| [UNOFFICIAL] [TACZ] Fallout Gunpack | `fallout-gunpack` | - | [CurseForge](https://www.curseforge.com/projects/1413748) | - | [realBritakee/fallout-gunpack](https://github.com/realBritakee/fallout-gunpack) |
+| Lost Cities Multithreaded | `lcm` | - | - | - | - |
+| Small Caps Font v1.0 | `smallcaps` | - | [CurseForge](https://www.curseforge.com/projects/1083204) | - | - |
+| [UNOFFICIAL] Voxy NeoForge Port | `voxy` | - | [CurseForge](https://www.curseforge.com/projects/1580671) | - | [realBritakee/voxy-neoforge](https://github.com/realBritakee/voxy-neoforge) |
+| [UNOFFICIAL] Voxy WorldGen V2 | `voxyworldgen` | - | [CurseForge](https://www.curseforge.com/projects/1588540) | - | - |
+<!-- mods-table:end -->
 
-You **MUST** use the exact `modname-version` format for your tags (e.g., `createcities-v1.0.0`). The system relies entirely on the prefix before the first hyphen to route your files to the correct CurseForge/Modrinth page.
+The table is rebuilt by the `README table` workflow after every release. Never edit it by hand.
 
-| Project Name | Required Tag Prefix | Example Valid Tag |
-|--------------|---------------------|-------------------|
-| Create: Lost Cities Subways | `createcities` | `createcities-v1.0.0` |
-| Create City | `createcity` | `createcity-v2.1` |
-| Create City Classic | `createcityclassic` | `createcityclassic-v1.0` |
-| Voxy NeoForge Port | `voxy` | `voxy-v1.2.0` |
-| Voxy WorldGen V2 | `voxyworldgen` | `voxyworldgen-v1.0` |
-| Lost Cities Multithreaded | `lcm` | `lcm-v1.0.1` |
-| [TACZ] Fallout Gunpack | `fallout-gunpack` | `fallout-gunpack-v1.0` |
-| Small Caps Font v1.0 | `smallcaps` | `smallcaps-v1.0` |
+## Publish a release
 
-> [!CAUTION]
-> If you misspell the prefix, or use the wrong one (e.g., `createcity-classic-v1.0` instead of `createcityclassic-v1.0`), the publisher will **CRASH** and fail to upload anything.
+A mod repository's `release.yml` does the steps below for you (planned, template step 3). By hand:
 
-4. **Attach Multiple Files:** Drag and drop **ALL** your compiled `.jar` files (e.g., both the 1.20.1 Forge version and the 1.21.1 NeoForge version) into the "Attach binaries" section of the single GitHub Release.
-5. **Write Changelog:** The description you write in the GitHub Release will automatically become the changelog on CurseForge and Modrinth!
-6. **Publish:** Click "Publish release". The GitHub Action will immediately wake up, grab **all** your attached `.jar` files, automatically detect which game versions and loaders they belong to, and upload them all simultaneously to your mod page!
+1. **Name the tag** `<slug>-vX.Y.Z`, with `-beta.N`, `-alpha.N` or `-test.N` for a pre-release
+   (for example `voxy-v1.2.0` or `voxy-v1.2.0-beta.1`). Three numbers are required (`v2.1` is refused).
+   `-test.N` is checked but never uploaded. The slug must have a file `mods/<slug>.yml`.
+2. **Draft a release** in this repository with that tag and attach every jar plus `targets.json`.
+3. **Write the changelog** in the release text; it becomes the changelog on both platforms.
+4. **Publish the release.** The `Publish` workflow checks tag, mod file, jars and `targets.json` first
+   (anything wrong stops it before any upload), then uploads one file per jar.
 
-## Setup Required
+`targets.json` tells the hub which Minecraft versions, loaders and dependencies each jar has:
 
-Before you use this for the first time, you must edit `.github/workflows/publish.yml` and replace the placeholder text (`VOXY_CURSEFORGE_ID_HERE`, etc.) with your actual Project IDs from the Modrinth and CurseForge developer dashboards.
+```json
+{"jars": [{"file": "my-mod-1.21.1-neoforge.jar", "minecraft": ["1.21.1"], "loaders": ["neoforge"],
+           "required": ["create"], "optional": ["almanac-lib"]}]}
+```
+
+To check a release without uploading: Actions, `Publish`, Run workflow, enter the tag, keep `dry_run` ticked.
+
+## Add a mod
+
+1. Create `mods/<slug>.yml`: `name`, `curseforge_id`, `modrinth_id`, `source_repo`, `upload_name` (must contain `{version}`).
+   An empty ID means that platform is skipped.
+2. No Modrinth project yet? Put the description into this repository, then run `Create Modrinth project`
+   (dry run first). It creates a draft; put the new ID into `modrinth_id`.
+3. CurseForge has no create API: create the page by hand and copy its ID into `curseforge_id`.
+
+## Secrets
+
+`CURSEFORGE_TOKEN` and `MODRINTH_TOKEN` (scopes: create versions; for `Create Modrinth project` also create and
+write projects) live only here, as repository secrets. They are never written into files.
+
+## Tests
+
+```
+bash tests/test-hub-scripts.sh
+bash tests/test-create-modrinth-project.sh
+```
+
+`ID.md` is the old list of CurseForge IDs; the IDs now live in `mods/*.yml`.

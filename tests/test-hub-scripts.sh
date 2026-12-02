@@ -114,5 +114,28 @@ echo '{"jars":[{"file":"a.jar","minecraft":["1.21.1"],"loaders":["forge"],"requi
 echo '{"jars":[{"file":"a.jar","minecraft":["1.21.1"],"loaders":["forge"]},{"file":"a.jar","minecraft":["1.21.1"],"loaders":["forge"]}]}' > "$tmp/d/targets.json"; targets_bad "jar listed twice"
 echo '{"jars":[{"file":"../a.jar","minecraft":["1.21.1"],"loaders":["forge"]}]}' > "$tmp/d/targets.json"; targets_bad "path in file name"
 
+# --- readme-table.js ---
+table_script=".github/scripts/readme-table.js"
+mkdir "$tmp/tm"
+printf '%s\n' $'name: Alpha Mod\ncurseforge_id: 11\nmodrinth_id: abc\nsource_repo: o/alpha\nupload_name: Alpha {version}' > "$tmp/tm/alpha.yml"
+printf '%s\n' $'name: Alpha Two\ncurseforge_id:\nmodrinth_id:\nsource_repo:\nupload_name: Two {version}' > "$tmp/tm/alpha-two.yml"
+echo '[{"tagName":"alpha-v1.0.0","publishedAt":"2026-01-01T00:00:00Z"},{"tagName":"alpha-v1.1.0","publishedAt":"2026-02-01T00:00:00Z"},{"tagName":"alpha-two-v9.0.0","publishedAt":"2025-01-01T00:00:00Z"},{"tagName":"alpha-v2.0.0-test.1","publishedAt":"2026-03-01T00:00:00Z"},{"tagName":"junk","publishedAt":"2026-04-01T00:00:00Z"}]' > "$tmp/rel.json"
+out=$(MODS_DIR="$tmp/tm" node "$table_script" "$tmp/rel.json" 2>&1)
+echo "$out" | grep -qF '| Alpha Mod | `alpha` | [1.1.0](../../releases/tag/alpha-v1.1.0) | [CurseForge](https://www.curseforge.com/projects/11) | [Modrinth](https://modrinth.com/project/abc) | [o/alpha](https://github.com/o/alpha) |' \
+  && pass "table: newest release, links" || fail "table row alpha: $out"
+echo "$out" | grep -qF '| Alpha Two | `alpha-two` | [9.0.0](../../releases/tag/alpha-two-v9.0.0) | - | - | - |' \
+  && pass "table: slug prefix not mixed up, empty IDs show -" || fail "table row alpha-two: $out"
+printf 'top\n<!-- mods-table:start -->\nold\n<!-- mods-table:end -->\nbottom\n' > "$tmp/R.md"
+MODS_DIR="$tmp/tm" node "$table_script" "$tmp/rel.json" "$tmp/R.md" >/dev/null 2>&1
+{ head -1 "$tmp/R.md" | grep -q '^top$' && grep -q '^| Alpha Mod' "$tmp/R.md" && ! grep -q '^old$' "$tmp/R.md" && tail -1 "$tmp/R.md" | grep -q '^bottom$'; } \
+  && pass "table: README updated between markers" || fail "table: README update"
+before=$(cat "$tmp/R.md"); MODS_DIR="$tmp/tm" node "$table_script" "$tmp/rel.json" "$tmp/R.md" >/dev/null 2>&1
+[ "$before" = "$(cat "$tmp/R.md")" ] && pass "table: second run changes nothing" || fail "table: not stable"
+printf 'no markers\n' > "$tmp/N.md"
+MODS_DIR="$tmp/tm" node "$table_script" "$tmp/rel.json" "$tmp/N.md" >/dev/null 2>&1 && fail "README without markers accepted" || pass "README without markers refused"
+echo 'not json' > "$tmp/bad.json"
+MODS_DIR="$tmp/tm" node "$table_script" "$tmp/bad.json" >/dev/null 2>&1 && fail "bad releases file accepted" || pass "bad releases file refused"
+node "$table_script" "$tmp/rel.json" >/dev/null 2>&1 && pass "table works on the real mods/" || fail "table on real mods/"
+
 if [ "$failed" -ne 0 ]; then echo "SOME TESTS FAILED"; exit 1; fi
 echo "ALL TESTS PASSED"

@@ -1,83 +1,135 @@
-name: Publish Mod
+# Publishes one hub release to CurseForge and Modrinth. One upload per jar, each with its own
+# Minecraft versions, loaders and dependencies (read from the jars' targets.json).
+#
+# Started by publishing a release in THIS repository with the tag <slug>-vX.Y.Z[-beta.N|-alpha.N|-test.N]
+# (a mod repository's release.yml creates that release and attaches the jars and targets.json), or by
+# "Run workflow" with an existing tag. The tag kind decides:
+#   <slug>-vX.Y.Z  release     -beta.N  beta     -alpha.N  alpha     -test.N  check only, no upload
+# "Run workflow" has "dry_run" ticked by default: everything is checked, nothing is uploaded.
+# Anything wrong (unknown mod, bad tag, missing or unlisted jar) fails in the "check" job, before any upload.
+# Needs the secrets CURSEFORGE_TOKEN and MODRINTH_TOKEN. A platform whose ID is empty in mods/<slug>.yml is skipped.
+name: Publish
 
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing hub release tag (for example voxy-v1.2.0)
+        required: true
+      dry_run:
+        description: Only check, upload nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
 
 jobs:
-  publish:
+  check:
     runs-on: ubuntu-latest
+    outputs:
+      upload: ${{ steps.tag.outputs.publish == 'true' && steps.mode.outputs.dry_run != 'true' }}
+      matrix: ${{ steps.targets.outputs.matrix }}
+      version: ${{ steps.tag.outputs.version }}
+      version_type: ${{ steps.tag.outputs.version_type }}
+      release_tag: ${{ steps.mode.outputs.release_tag }}
+      upload_name: ${{ steps.mod.outputs.upload_name }}
+      curseforge_id: ${{ steps.mod.outputs.curseforge_id }}
+      modrinth_id: ${{ steps.mod.outputs.modrinth_id }}
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Download Release Assets
+      - uses: actions/checkout@v5
+      - name: Choose the tag
+        id: mode
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          mkdir -p build/libs
-          # Download all .jar files attached to this GitHub release
-          gh release download ${{ github.event.release.tag_name }} --dir build/libs
-
-      - name: Parse Tag and Determine Project IDs
-        id: parse_tag
-        run: |
-          # Expected Tag Format: modname-version (e.g. voxy-v1.2.0 or fallout-gunpack-v1.0)
-          TAG="${{ github.event.release.tag_name }}"
-          
-          # Fallback defaults
-          CF_ID=""
-          MR_ID=""
-          
-          echo "Determining project IDs for Tag: $TAG"
-          
-          if [[ "$TAG" == voxy-* ]] || [[ "$TAG" == "voxy" ]]; then
-            CF_ID="1580671"
-            MR_ID="VOXY_MODRINTH_ID_HERE"
-          elif [[ "$TAG" == voxyworldgen-* ]] || [[ "$TAG" == "voxyworldgen" ]]; then
-            CF_ID="1588540"
-            MR_ID="VOXYWORLDGEN_MODRINTH_ID_HERE"
-          elif [[ "$TAG" == createcities-* ]] || [[ "$TAG" == "createcities" ]]; then
-            CF_ID="1585303"
-            MR_ID="CREATECITIES_MODRINTH_ID_HERE"
-          elif [[ "$TAG" == createcity-* ]] || [[ "$TAG" == "createcity" ]]; then
-            CF_ID="1588533"
-            MR_ID="CREATECITY_MODRINTH_ID_HERE"
-          elif [[ "$TAG" == createcityclassic-* ]] || [[ "$TAG" == "createcityclassic" ]]; then
-            CF_ID="CREATECITYCLASSIC_CURSEFORGE_ID_HERE"
-            MR_ID="CREATECITYCLASSIC_MODRINTH_ID_HERE"
-          elif [[ "$TAG" == lcm-* ]] || [[ "$TAG" == "lcm" ]]; then
-            CF_ID="PLACEHOLDER"
-            MR_ID="LCM_MODRINTH_ID_HERE"
-          elif [[ "$TAG" == fallout-gunpack-* ]] || [[ "$TAG" == "fallout-gunpack" ]]; then
-            CF_ID="1413748"
-            MR_ID="TACZ_MODRINTH_ID_HERE"
-          elif [[ "$TAG" == smallcaps-* ]] || [[ "$TAG" == "smallcaps" ]]; then
-            CF_ID="1083204"
-            MR_ID="SMALLCAPS_MODRINTH_ID_HERE"
+          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            echo "release_tag=$EVENT_TAG" >> "$GITHUB_OUTPUT"
+            echo "dry_run=false" >> "$GITHUB_OUTPUT"
           else
-            echo "Error: Unknown mod prefix in tag '$TAG'"
+            echo "release_tag=$INPUT_TAG" >> "$GITHUB_OUTPUT"
+            echo "dry_run=$INPUT_DRY_RUN" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check the tag
+        id: tag
+        env:
+          RELEASE_TAG: ${{ steps.mode.outputs.release_tag }}
+        run: bash .github/scripts/hub-tag.sh "$RELEASE_TAG" | tee -a "$GITHUB_OUTPUT"
+      - name: Read the mod file
+        id: mod
+        env:
+          SLUG: ${{ steps.tag.outputs.slug }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          node .github/scripts/read-mod.js "$SLUG" | tee mod.env
+          get() { grep "^$1=" mod.env | cut -d= -f2-; }
+          cf=$(get curseforge_id); mr=$(get modrinth_id)
+          if [ -z "$cf" ] && [ -z "$mr" ]; then
+            echo "mods/$SLUG.yml has neither curseforge_id nor modrinth_id" >&2
             exit 1
           fi
-          
-          # Pass the variables to the next steps
-          echo "CURSEFORGE_ID=$CF_ID" >> $GITHUB_ENV
-          echo "MODRINTH_ID=$MR_ID" >> $GITHUB_ENV
+          upload_name=$(get upload_name)
+          {
+            echo "curseforge_id=$cf"
+            echo "modrinth_id=$mr"
+            echo "upload_name=${upload_name//\{version\}/$VERSION}"
+          } >> "$GITHUB_OUTPUT"
+      - name: Download the jars and targets.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.mode.outputs.release_tag }}
+        run: gh release download "$RELEASE_TAG" --dir dist
+      - name: Check the jars against targets.json
+        id: targets
+        run: |
+          matrix=$(node .github/scripts/read-targets.js dist)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "$matrix"
 
-      - name: Publish to Modrinth and CurseForge
-        uses: Kir-Antipov/mc-publish@v3
+  publish:
+    needs: check
+    if: needs.check.outputs.upload == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.check.outputs.matrix) }}
+    steps:
+      - name: Download this jar and the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.check.outputs.release_tag }}
+          JAR: ${{ matrix.file }}
+        run: |
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$JAR" --dir jars
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > changelog.md
+      - name: Build the dependency list
+        id: deps
+        env:
+          REQUIRED: ${{ matrix.required }}
+          OPTIONAL: ${{ matrix.optional }}
+        run: |
+          {
+            echo "list<<EOF"
+            for d in $REQUIRED; do echo "$d(required)"; done
+            for d in $OPTIONAL; do echo "$d(optional)"; done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+      - uses: Kira-NT/mc-publish@v3.3.2
         with:
-          curseforge-id: ${{ env.CURSEFORGE_ID }}
-          modrinth-id: ${{ env.MODRINTH_ID }}
-          
-          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          files: jars/${{ matrix.file }}
+          name: ${{ needs.check.outputs.upload_name }}
+          version: ${{ needs.check.outputs.version }}
+          version-type: ${{ needs.check.outputs.version_type }}
+          game-versions: ${{ matrix.minecraft }}
+          loaders: ${{ matrix.loaders }}
+          dependencies: ${{ steps.deps.outputs.list }}
+          changelog-file: changelog.md
+          modrinth-id: ${{ needs.check.outputs.modrinth_id }}
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-          
-          # Upload ALL jars we downloaded from the GitHub Release
-          files: build/libs/*.jar
-          
-          name: ${{ github.event.release.name }}
-          version: ${{ github.event.release.tag_name }}
-          changelog: ${{ github.event.release.body }}
-          
-          # mc-publish automatically infers game-versions and loaders from the .jar metadata
+          modrinth-unfeature-mode: none
+          curseforge-id: ${{ needs.check.outputs.curseforge_id }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}

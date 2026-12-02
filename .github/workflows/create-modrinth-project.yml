@@ -1,0 +1,70 @@
+# One-time, manual start: creates a mod's Modrinth project as a DRAFT. Use it only when the mod
+# does not exist on Modrinth yet. It is never started by a push or a release.
+# Steps: 1) put the Modrinth description (HTML, no {{placeholders}}) into this repository, for example
+#           descriptions/<slug>.md, and the icon next to it if you have one,
+#        2) the secret MODRINTH_TOKEN needs the scopes "Create projects" and "Write projects",
+#        3) Actions, "Create Modrinth project", Run workflow.
+# Leave "dry_run" ticked first: it checks your inputs and prints the request, without sending anything.
+# The first jar is not uploaded here; the first hub release does that (publish.yml).
+# The log ends with the new project ID: put it into modrinth_id in mods/<slug>.yml.
+name: Create Modrinth project
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: Display name of the mod
+        required: true
+      slug:
+        description: Name in the Modrinth URL (3-64 characters, no spaces)
+        required: true
+      summary:
+        description: One sentence, max 256 characters
+        required: true
+      body_path:
+        description: Path of the Modrinth description file in this repository (for example descriptions/my-mod.md)
+        required: true
+      categories:
+        description: Modrinth categories, comma separated (for example adventure,equipment)
+        required: true
+      client_side:
+        description: Needed on the client? (required, optional, unsupported)
+        required: true
+        default: required
+      server_side:
+        description: Needed on the server? (required, optional, unsupported)
+        required: true
+        default: required
+      license_id:
+        description: SPDX license ID (for example MIT, LGPL-3.0-or-later, LicenseRef-All-Rights-Reserved)
+        required: true
+      icon_path:
+        description: Path of the icon file in this repository (optional)
+        required: false
+      dry_run:
+        description: Only check the inputs and print the request, send nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Create the project
+        env:
+          PROJECT_TITLE: ${{ inputs.title }}
+          PROJECT_SLUG: ${{ inputs.slug }}
+          SUMMARY: ${{ inputs.summary }}
+          CATEGORIES: ${{ inputs.categories }}
+          CLIENT_SIDE: ${{ inputs.client_side }}
+          SERVER_SIDE: ${{ inputs.server_side }}
+          LICENSE_ID: ${{ inputs.license_id }}
+          ICON_FILE: ${{ inputs.icon_path }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          BODY_FILE: ${{ inputs.body_path }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: bash .github/scripts/create-modrinth-project.sh
