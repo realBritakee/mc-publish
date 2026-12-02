@@ -11,7 +11,7 @@ the `Publish` workflow checks them and uploads them to CurseForge and Modrinth.
 | Create: Lost Cities Subways | `createcities` | [1.1.3+1.20.1](../../releases/tag/createcities-v1.1.3+1.20.1) | [CurseForge](https://www.curseforge.com/projects/1585303) | [Modrinth](https://modrinth.com/project/WxbltRme) | [realBritakee/Create-Lost-Cities-Subways](https://github.com/realBritakee/Create-Lost-Cities-Subways) |
 | Create City | `createcity` | - | [CurseForge](https://www.curseforge.com/projects/1588533) | - | - |
 | Create City Classic | `createcityclassic` | - | - | - | - |
-| [UNOFFICIAL] [TACZ] Fallout Gunpack | `fallout-gunpack` | [0.2.2+1.21.1](../../releases/tag/fallout-gunpack-v0.2.2+1.21.1) | [CurseForge](https://www.curseforge.com/projects/1413748) | [Modrinth](https://modrinth.com/project/m6m1tv5d) | [realBritakee/fallout-gunpack](https://github.com/realBritakee/fallout-gunpack) |
+| [UNOFFICIAL] [TACZ] Fallout Gunpack | `fallout-gunpack` | [0.2.2+1.19.2](../../releases/tag/fallout-gunpack-v0.2.2+1.19.2) | [CurseForge](https://www.curseforge.com/projects/1413748) | [Modrinth](https://modrinth.com/project/m6m1tv5d) | [realBritakee/fallout-gunpack](https://github.com/realBritakee/fallout-gunpack) |
 | Lost Cities Multithreaded | `lcm` | - | - | - | - |
 | Small Caps Font v1.0 | `smallcaps` | - | [CurseForge](https://www.curseforge.com/projects/1083204) | - | - |
 | [UNOFFICIAL] Voxy NeoForge Port | `voxy` | - | [CurseForge](https://www.curseforge.com/projects/1580671) | - | [realBritakee/voxy-neoforge](https://github.com/realBritakee/voxy-neoforge) |
