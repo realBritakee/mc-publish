@@ -4,6 +4,7 @@
 // targets.json: {"jars":[{"file","minecraft":[..],"loaders":[..],"required":[..],"optional":[..],"version":".."}]}
 //   "required" and "optional" hold project slugs, or a slug with its project on each platform when the
 //   slug differs there: tacz{modrinth:SzzJttH8}{curseforge:timeless-and-classics-zero}
+//   Use none for a platform that has no such project: tacz{modrinth:none}{curseforge:tacz-reforged}
 //   "version" is optional: the version name of this jar (for example 0.2.1+mc1.20.1-forge). With the release version
 //   as second argument it must start with that version. Without it the jar gets the release version.
 // Output (one line): {"include":[{"file","minecraft","loaders","required","optional","version","dependencies"}, ...]}
@@ -20,9 +21,16 @@ const DEPENDENCY = /^[a-z0-9][a-z0-9_-]*(\{(modrinth|curseforge):[A-Za-z0-9_-]+\
 const VERSION = /^[0-9A-Za-z][0-9A-Za-z._+-]*$/;
 
 // "tacz{modrinth:X}" + "required" -> "tacz(required){modrinth:X}" (the mc-publish order)
+// "tacz{modrinth:none}{curseforge:slug}" -> "tacz(required){curseforge:slug}#(ignore:modrinth)": no such project on that platform
 function dependencyLine(entry, kind) {
   const name = entry.split("{")[0];
-  return `${name}(${kind})${entry.slice(name.length)}`;
+  const kept = [];
+  const ignored = [];
+  for (const [, platform, id] of entry.slice(name.length).matchAll(/\{(modrinth|curseforge):([^}]+)\}/g)) {
+    (id === "none" ? ignored : kept).push(id === "none" ? platform : `{${platform}:${id}}`);
+  }
+  if (ignored.length > 1) throw new Error(`dependency "${entry}" has no project on any platform`);
+  return `${name}(${kind})${kept.join("")}${ignored.length ? `#(ignore:${ignored[0]})` : ""}`;
 }
 
 function stringList(value, label, { required }) {

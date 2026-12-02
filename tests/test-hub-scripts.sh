@@ -130,6 +130,9 @@ echo '{"jars":[{"file":"a.jar","minecraft":["1.20.1"],"loaders":["forge"],"versi
 echo '{"jars":[{"file":"a.jar","minecraft":["1.20.1"],"loaders":["forge"],"version":5}]}' > "$tmp/d/targets.json"; targets_bad "version is not text"
 echo '{"jars":[{"file":"a.jar","minecraft":["1.20.1"],"loaders":["forge"],"required":["tacz{github:x}"]}]}' > "$tmp/d/targets.json"; targets_bad "unknown platform in a dependency"
 echo '{"jars":[{"file":"a.jar","minecraft":["1.20.1"],"loaders":["forge"],"required":["tacz{modrinth:}"]}]}' > "$tmp/d/targets.json"; targets_bad "empty platform id in a dependency"
+echo '{"jars":[{"file":"a.jar","minecraft":["1.20.1"],"loaders":["forge"],"required":["tacz{modrinth:none}{curseforge:tacz-reforged}"],"optional":["jei{curseforge:none}{modrinth:u6dRKJwZ}"]}]}' > "$tmp/d/targets.json"
+targets_ok "none: no project on one platform" '{"include":[{"file":"a.jar","minecraft":"1.20.1","loaders":"forge","required":"tacz{modrinth:none}{curseforge:tacz-reforged}","optional":"jei{curseforge:none}{modrinth:u6dRKJwZ}","version":"","dependencies":"tacz(required){curseforge:tacz-reforged}#(ignore:modrinth)\njei(optional){modrinth:u6dRKJwZ}#(ignore:curseforge)"}]}'
+echo '{"jars":[{"file":"a.jar","minecraft":["1.20.1"],"loaders":["forge"],"required":["tacz{modrinth:none}{curseforge:none}"]}]}' > "$tmp/d/targets.json"; targets_bad "none on both platforms"
 
 # --- readme-table.js ---
 table_script=".github/scripts/readme-table.js"

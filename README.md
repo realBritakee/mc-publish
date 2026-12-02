@@ -43,7 +43,8 @@ A mod repository's `release.yml` does the steps below for you (planned, template
 
 Two optional extras per jar:
 - A dependency whose slug differs on the two platforms: `"required": ["tacz{modrinth:SzzJttH8}{curseforge:timeless-and-classics-zero}"]`
-  (the Modrinth project ID and the CurseForge slug).
+  (the Modrinth project ID and the CurseForge slug). Write `none` for a platform that has no such project:
+  `tacz{modrinth:none}{curseforge:tacz-reforged}` (the hub passes it on as `#(ignore:modrinth)`).
 - `"version": "0.2.1+mc1.20.1-forge"`: the version name of that jar, for a release with several jars that should not all
   share one version. It must start with the release version (the tag's); without it the jar gets the release version.
 
@@ -52,7 +53,8 @@ To check a release without uploading: Actions, `Publish`, Run workflow, enter th
 ## Add a mod
 
 1. Create `mods/<slug>.yml`: `name`, `curseforge_id`, `modrinth_id`, `source_repo`, `upload_name` (must contain `{version}`).
-   An empty ID means that platform is skipped.
+   An empty ID means that platform is skipped. A mod that already has files on the platforms keeps its file names with
+   the old pattern, for example `[UNOFFICIAL] [TACZ] Fallout Gunpack - v{version}`.
 2. No Modrinth project yet? Put the description into this repository, then run `Create Modrinth project`
    (dry run first). It creates a draft; put the new ID into `modrinth_id`.
 3. CurseForge has no create API: create the page by hand and copy its ID into `curseforge_id`.
