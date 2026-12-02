@@ -70,5 +70,3 @@ write projects) live only here, as repository secrets. They are never written in
 bash tests/test-hub-scripts.sh
 bash tests/test-create-modrinth-project.sh
 ```
-
-`ID.md` is the old list of CurseForge IDs; the IDs now live in `mods/*.yml`.
