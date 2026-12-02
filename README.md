@@ -41,6 +41,12 @@ A mod repository's `release.yml` does the steps below for you (planned, template
            "required": ["create"], "optional": ["almanac-lib"]}]}
 ```
 
+Two optional extras per jar:
+- A dependency whose slug differs on the two platforms: `"required": ["tacz{modrinth:SzzJttH8}{curseforge:timeless-and-classics-zero}"]`
+  (the Modrinth project ID and the CurseForge slug).
+- `"version": "0.2.1+mc1.20.1-forge"`: the version name of that jar, for a release with several jars that should not all
+  share one version. It must start with the release version (the tag's); without it the jar gets the release version.
+
 To check a release without uploading: Actions, `Publish`, Run workflow, enter the tag, keep `dry_run` ticked.
 
 ## Add a mod

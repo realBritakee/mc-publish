@@ -87,8 +87,10 @@ jobs:
         run: gh release download "$RELEASE_TAG" --dir dist
       - name: Check the jars against targets.json
         id: targets
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          matrix=$(node .github/scripts/read-targets.js dist)
+          matrix=$(node .github/scripts/read-targets.js dist "$VERSION")
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "$matrix"
 
@@ -108,27 +110,15 @@ jobs:
         run: |
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$JAR" --dir jars
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > changelog.md
-      - name: Build the dependency list
-        id: deps
-        env:
-          REQUIRED: ${{ matrix.required }}
-          OPTIONAL: ${{ matrix.optional }}
-        run: |
-          {
-            echo "list<<EOF"
-            for d in $REQUIRED; do echo "$d(required)"; done
-            for d in $OPTIONAL; do echo "$d(optional)"; done
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
       - uses: Kira-NT/mc-publish@v3.3.2
         with:
           files: jars/${{ matrix.file }}
           name: ${{ needs.check.outputs.upload_name }}
-          version: ${{ needs.check.outputs.version }}
+          version: ${{ matrix.version || needs.check.outputs.version }}
           version-type: ${{ needs.check.outputs.version_type }}
           game-versions: ${{ matrix.minecraft }}
           loaders: ${{ matrix.loaders }}
-          dependencies: ${{ steps.deps.outputs.list }}
+          dependencies: ${{ matrix.dependencies }}
           changelog-file: changelog.md
           modrinth-id: ${{ needs.check.outputs.modrinth_id }}
           modrinth-token: ${{ needs.check.outputs.modrinth_id != '' && secrets.MODRINTH_TOKEN || '' }}

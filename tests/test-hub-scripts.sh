@@ -89,22 +89,22 @@ done
 newdir() { rm -rf "$tmp/d"; mkdir "$tmp/d"; for j in "$@"; do : > "$tmp/d/$j"; done; }
 targets_ok() { # description, expected output
   local out
-  if ! out=$(node "$targets_script" "$tmp/d" 2>&1); then fail "$1: $out"; return; fi
+  if ! out=$(node "$targets_script" "$tmp/d" ${RV:-} 2>&1); then fail "$1: $out"; return; fi
   if [ "$out" != "$2" ]; then fail "$1: got '$out'"; return; fi
   pass "$1"
 }
 targets_bad() { # description
-  if node "$targets_script" "$tmp/d" >/dev/null 2>&1; then fail "$1: accepted"; return; fi
+  if node "$targets_script" "$tmp/d" ${RV:-} >/dev/null 2>&1; then fail "$1: accepted"; return; fi
   pass "$1 refused"
 }
 
 newdir a.jar
 echo '{"jars":[{"file":"a.jar","minecraft":["1.21.1"],"loaders":["neoforge"]}]}' > "$tmp/d/targets.json"
-targets_ok "one jar" '{"include":[{"file":"a.jar","minecraft":"1.21.1","loaders":"neoforge","required":"","optional":""}]}'
+targets_ok "one jar" '{"include":[{"file":"a.jar","minecraft":"1.21.1","loaders":"neoforge","required":"","optional":"","version":"","dependencies":""}]}'
 
 newdir a.jar b.jar
 echo '{"jars":[{"file":"a.jar","minecraft":["1.21.1","1.21.4"],"loaders":["neoforge","fabric"],"required":["create"],"optional":["almanac-lib"]},{"file":"b.jar","minecraft":["1.20.1"],"loaders":["forge"]}]}' > "$tmp/d/targets.json"
-targets_ok "two jars" '{"include":[{"file":"a.jar","minecraft":"1.21.1 1.21.4","loaders":"neoforge fabric","required":"create","optional":"almanac-lib"},{"file":"b.jar","minecraft":"1.20.1","loaders":"forge","required":"","optional":""}]}'
+targets_ok "two jars" '{"include":[{"file":"a.jar","minecraft":"1.21.1 1.21.4","loaders":"neoforge fabric","required":"create","optional":"almanac-lib","version":"","dependencies":"create(required)\nalmanac-lib(optional)"},{"file":"b.jar","minecraft":"1.20.1","loaders":"forge","required":"","optional":"","version":"","dependencies":""}]}'
 
 newdir a.jar
 targets_bad "no targets.json"
@@ -119,6 +119,17 @@ echo '{"jars":[{"file":"a.jar","minecraft":["1.21.1"],"loaders":["bukkit"]}]}' >
 echo '{"jars":[{"file":"a.jar","minecraft":["1.21.1"],"loaders":["forge"],"required":["Bad Name"]}]}' > "$tmp/d/targets.json"; targets_bad "bad dependency slug"
 echo '{"jars":[{"file":"a.jar","minecraft":["1.21.1"],"loaders":["forge"]},{"file":"a.jar","minecraft":["1.21.1"],"loaders":["forge"]}]}' > "$tmp/d/targets.json"; targets_bad "jar listed twice"
 echo '{"jars":[{"file":"../a.jar","minecraft":["1.21.1"],"loaders":["forge"]}]}' > "$tmp/d/targets.json"; targets_bad "path in file name"
+
+# dependency with a project per platform, version per jar
+echo '{"jars":[{"file":"a.jar","minecraft":["1.20.1"],"loaders":["forge"],"required":["tacz{modrinth:SzzJttH8}{curseforge:timeless-and-classics-zero}"],"version":"0.2.1+mc1.20.1-forge"}]}' > "$tmp/d/targets.json"
+tacz_out='{"include":[{"file":"a.jar","minecraft":"1.20.1","loaders":"forge","required":"tacz{modrinth:SzzJttH8}{curseforge:timeless-and-classics-zero}","optional":"","version":"0.2.1+mc1.20.1-forge","dependencies":"tacz(required){modrinth:SzzJttH8}{curseforge:timeless-and-classics-zero}"}]}'
+targets_ok "dependency per platform and jar version" "$tacz_out"
+RV=0.2.1 targets_ok "jar version starts with the release version" "$tacz_out"
+RV=0.3.0 targets_bad "jar version differs from the release version"
+echo '{"jars":[{"file":"a.jar","minecraft":["1.20.1"],"loaders":["forge"],"version":"bad version"}]}' > "$tmp/d/targets.json"; targets_bad "version with a space"
+echo '{"jars":[{"file":"a.jar","minecraft":["1.20.1"],"loaders":["forge"],"version":5}]}' > "$tmp/d/targets.json"; targets_bad "version is not text"
+echo '{"jars":[{"file":"a.jar","minecraft":["1.20.1"],"loaders":["forge"],"required":["tacz{github:x}"]}]}' > "$tmp/d/targets.json"; targets_bad "unknown platform in a dependency"
+echo '{"jars":[{"file":"a.jar","minecraft":["1.20.1"],"loaders":["forge"],"required":["tacz{modrinth:}"]}]}' > "$tmp/d/targets.json"; targets_bad "empty platform id in a dependency"
 
 # --- readme-table.js ---
 table_script=".github/scripts/readme-table.js"

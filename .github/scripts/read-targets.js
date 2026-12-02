@@ -1,16 +1,29 @@
 #!/usr/bin/env node
 // Checks <dir>/targets.json against the jars in <dir> and prints a matrix for the workflow.
-// Usage: node .github/scripts/read-targets.js <dir>   (default: dist)
-// targets.json: {"jars":[{"file","minecraft":[..],"loaders":[..],"required":[..],"optional":[..]}]}
-// Output (one line): {"include":[{"file","minecraft","loaders","required","optional"}, ...]}
-// where minecraft, loaders, required and optional are space-separated strings (mc-publish style).
+// Usage: node .github/scripts/read-targets.js <dir> [release version]   (dir default: dist)
+// targets.json: {"jars":[{"file","minecraft":[..],"loaders":[..],"required":[..],"optional":[..],"version":".."}]}
+//   "required" and "optional" hold project slugs, or a slug with its project on each platform when the
+//   slug differs there: tacz{modrinth:SzzJttH8}{curseforge:timeless-and-classics-zero}
+//   "version" is optional: the version name of this jar (for example 0.2.1+mc1.20.1-forge). With the release version
+//   as second argument it must start with that version. Without it the jar gets the release version.
+// Output (one line): {"include":[{"file","minecraft","loaders","required","optional","version","dependencies"}, ...]}
+// where minecraft, loaders, required and optional are space-separated strings (mc-publish style), version is ""
+// when the jar has none, and dependencies is the mc-publish dependency list, one entry per line:
+// tacz(required){modrinth:SzzJttH8}{curseforge:timeless-and-classics-zero}
 // Exits non-zero before anything is uploaded when a jar is unlisted, missing or badly described.
 "use strict";
 const fs = require("fs");
 const path = require("path");
 
 const LOADERS = ["fabric", "forge", "neoforge", "quilt"];
-const SLUG = /^[a-z0-9][a-z0-9_-]*$/;
+const DEPENDENCY = /^[a-z0-9][a-z0-9_-]*(\{(modrinth|curseforge):[A-Za-z0-9_-]+\})*$/;
+const VERSION = /^[0-9A-Za-z][0-9A-Za-z._+-]*$/;
+
+// "tacz{modrinth:X}" + "required" -> "tacz(required){modrinth:X}" (the mc-publish order)
+function dependencyLine(entry, kind) {
+  const name = entry.split("{")[0];
+  return `${name}(${kind})${entry.slice(name.length)}`;
+}
 
 function stringList(value, label, { required }) {
   if (value === undefined && !required) return [];
@@ -23,7 +36,7 @@ function stringList(value, label, { required }) {
   return value;
 }
 
-function checkJar(entry, dir, seen) {
+function checkJar(entry, dir, seen, releaseVersion) {
   if (typeof entry.file !== "string" || entry.file === "") throw new Error("a jar entry has no file");
   const label = entry.file;
   if (path.basename(label) !== label || !label.endsWith(".jar")) throw new Error(`${label}: file must be a plain .jar name`);
@@ -39,19 +52,32 @@ function checkJar(entry, dir, seen) {
   const required = stringList(entry.required, `${label}: required`, { required: false });
   const optional = stringList(entry.optional, `${label}: optional`, { required: false });
   for (const dep of [...required, ...optional]) {
-    if (!SLUG.test(dep)) throw new Error(`${label}: dependency "${dep}" is not a project slug`);
+    if (!DEPENDENCY.test(dep)) throw new Error(`${label}: dependency "${dep}" is not a project slug (optionally with {modrinth:ID}{curseforge:slug})`);
   }
+  let version = "";
+  if (entry.version !== undefined) {
+    version = entry.version;
+    if (typeof version !== "string" || !VERSION.test(version)) throw new Error(`${label}: version "${version}" has odd characters`);
+    if (releaseVersion && !version.startsWith(releaseVersion)) throw new Error(`${label}: version "${version}" must start with the release version ${releaseVersion}`);
+  }
+  const dependencies = [
+    ...required.map((dep) => dependencyLine(dep, "required")),
+    ...optional.map((dep) => dependencyLine(dep, "optional")),
+  ].join("\n");
   return {
     file: label,
     minecraft: minecraft.join(" "),
     loaders: loaders.join(" "),
     required: required.join(" "),
     optional: optional.join(" "),
+    version,
+    dependencies,
   };
 }
 
 function main(argv) {
   const dir = argv[0] || "dist";
+  const releaseVersion = argv[1] || "";
   const file = path.join(dir, "targets.json");
   if (!fs.existsSync(file)) throw new Error(`there is no ${file}`);
   let data;
@@ -63,7 +89,7 @@ function main(argv) {
   if (!data || !Array.isArray(data.jars) || data.jars.length === 0) throw new Error('"jars" must be a non-empty list');
 
   const seen = new Set();
-  const include = data.jars.map((entry) => checkJar(entry, dir, seen));
+  const include = data.jars.map((entry) => checkJar(entry, dir, seen, releaseVersion));
   const unlisted = fs.readdirSync(dir).filter((f) => f.endsWith(".jar") && !seen.has(f));
   if (unlisted.length > 0) throw new Error(`jars without an entry in targets.json: ${unlisted.join(", ")}`);
   console.log(JSON.stringify({ include }));
