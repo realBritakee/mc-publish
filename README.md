@@ -8,7 +8,7 @@ the `Publish` workflow checks them and uploads them to CurseForge and Modrinth.
 <!-- mods-table:start -->
 | Mod | Tag prefix | Latest release | CurseForge | Modrinth | Source |
 |-----|------------|----------------|------------|----------|--------|
-| Create: Lost Cities Subways | `createcities` | [1.1.3+1.20.1](../../releases/tag/createcities-v1.1.3+1.20.1) | [CurseForge](https://www.curseforge.com/projects/1585303) | - | [realBritakee/Create-Lost-Cities-Subways](https://github.com/realBritakee/Create-Lost-Cities-Subways) |
+| Create: Lost Cities Subways | `createcities` | [1.1.3+1.20.1](../../releases/tag/createcities-v1.1.3+1.20.1) | [CurseForge](https://www.curseforge.com/projects/1585303) | [Modrinth](https://modrinth.com/project/WxbltRme) | [realBritakee/Create-Lost-Cities-Subways](https://github.com/realBritakee/Create-Lost-Cities-Subways) |
 | Create City | `createcity` | - | [CurseForge](https://www.curseforge.com/projects/1588533) | - | - |
 | Create City Classic | `createcityclassic` | - | - | - | - |
 | [UNOFFICIAL] [TACZ] Fallout Gunpack | `fallout-gunpack` | - | [CurseForge](https://www.curseforge.com/projects/1413748) | - | [realBritakee/fallout-gunpack](https://github.com/realBritakee/fallout-gunpack) |
