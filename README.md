@@ -12,6 +12,7 @@ the `Publish` workflow checks them and uploads them to CurseForge and Modrinth.
 | Create City | `createcity` | - | [CurseForge](https://www.curseforge.com/projects/1588533) | - | - |
 | Create City Classic | `createcityclassic` | - | - | - | - |
 | [UNOFFICIAL] [TACZ] Fallout Gunpack | `fallout-gunpack` | [0.2.2+1.20.1](../../releases/tag/fallout-gunpack-v0.2.2+1.20.1) | [CurseForge](https://www.curseforge.com/projects/1413748) | [Modrinth](https://modrinth.com/project/m6m1tv5d) | [realBritakee/fallout-gunpack](https://github.com/realBritakee/fallout-gunpack) |
+| Fallout Power Armor: Reforged | `fallout-power-armor-reforged` | - | [CurseForge](https://www.curseforge.com/projects/1846086) | [Modrinth](https://modrinth.com/project/6bR2kvTS) | [realBritakee/fallout-power-armor-reforged](https://github.com/realBritakee/fallout-power-armor-reforged) |
 | Lost Cities Multithreaded | `lcm` | - | - | - | - |
 | Small Caps Font v1.0 | `smallcaps` | - | [CurseForge](https://www.curseforge.com/projects/1083204) | - | - |
 | [UNOFFICIAL] Voxy NeoForge Port | `voxy` | - | [CurseForge](https://www.curseforge.com/projects/1580671) | - | [realBritakee/voxy-neoforge](https://github.com/realBritakee/voxy-neoforge) |
